@@ -10,12 +10,14 @@ for(const [name,opts] of [['desktop',{viewport:{width:1280,height:800}}],['portr
  assert.ok(await p.locator('.gamebar button').evaluateAll(bs=>bs.every(b=>b.getBoundingClientRect().height>=44)));
  const initial=await p.evaluate(()=>shipX);await p.keyboard.down('ArrowRight');await p.waitForTimeout(160);await p.keyboard.up('ArrowRight');assert.ok(await p.evaluate(()=>shipX)>initial);
  await p.getByRole('button',{name:'PAUSE',exact:true}).click();const pos=await p.evaluate(()=>shipX);await p.keyboard.down('ArrowLeft');await p.waitForTimeout(120);await p.keyboard.up('ArrowLeft');assert.equal(await p.evaluate(()=>shipX),pos);await p.getByRole('button',{name:'RESUME',exact:true}).click();
+ const sampleTargets={'I will work tomorrow.':'Yo trabajaré mañana.','We eat apples every day.':'Nosotros comemos manzanas todos los días.'};
+ const targetSentence=sampleTargets[await p.locator('#english').textContent()];assert.ok(targetSentence);
  // Real bullet collision advances exactly one word and preserves score/assembly.
- await p.evaluate(()=>{const e=wave.find(e=>e.word===sentences[0].words[0]);e.y=180;shipX=e.laneX;spawnDelay=0;fire()});await p.waitForFunction(()=>step===1);assert.equal(await p.evaluate(()=>score),25);assert.equal(await p.locator('.tile:not(.ghost)').first().textContent(),'Yo');
+ await p.evaluate(()=>{const e=wave.find(e=>e.word===sentences[0].words[0]);e.y=180;shipX=e.laneX;spawnDelay=0;fire()});await p.waitForFunction(()=>step===1);assert.equal(await p.evaluate(()=>score),25);assert.equal(await p.locator('.tile:not(.ghost)').first().textContent(),targetSentence.split(' ')[0]);
  await p.evaluate(()=>hit(wave.find(e=>e.word!==sentences[idx].words[step])));assert.equal(await p.evaluate(()=>lives),2);assert.equal(await p.evaluate(()=>step),1);assert.equal(await p.locator('#notice').textContent(),'NOPE');
  assert.ok(await p.evaluate(()=>wave.some(e=>e.alive&&e.word===sentences[idx].words[step])));
  // Complete a sentence, verify exact full target speech, then restart mid-transition.
- await p.evaluate(()=>{while(!completed)hit(wave.find(e=>e.word===sentences[idx].words[step]))});await p.getByText('Yo trabajaré mañana.',{exact:true}).waitFor();assert.ok((await p.evaluate(()=>spoken)).some(x=>x[0]==='es-ES'&&x[1]==='Yo trabajaré mañana.'));
+ await p.evaluate(()=>{while(!completed)hit(wave.find(e=>e.word===sentences[idx].words[step]))});await p.getByText(targetSentence,{exact:true}).waitFor();assert.ok((await p.evaluate(()=>spoken)).some(x=>x[0]==='es-ES'&&x[1]===targetSentence));
  await p.getByRole('button',{name:'RESTART',exact:true}).click();await p.waitForTimeout(1300);assert.deepEqual(await p.evaluate(()=>[idx,step,lives,score]),[0,0,3,0]);
  if(name==='portrait'){
   const deck=p.locator('#thumbDeck'),b=await deck.boundingBox();await p.evaluate(()=>spawnDelay=0);await deck.tap();assert.equal(await p.evaluate(()=>bullets.length),1);
